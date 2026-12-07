@@ -27,6 +27,7 @@ from .const import (
     REGION_NZ,
     REGIONS,
     SEAT_LOCATION,
+    WINDOW_STATE,
 )
 from .exceptions import AuthenticationError
 from .Token import Token
@@ -326,6 +327,22 @@ class KiaUvoApiAU(ApiImplType1):
         # legacy endpoint and body.
         if not vehicle.ccu_ccs2_protocol_support:
             return super()._window_control_request(vehicle, options)
+        # TEST VARIANT: closing or opening all four windows uses the app's plain
+        # window call (/ccs2/control/window {"command": ...}), which it uses for
+        # vehicles without the window-control option. Anything else (vent,
+        # per-window) still goes to windowcurtain.
+        four = (
+            options.front_left,
+            options.front_right,
+            options.back_left,
+            options.back_right,
+        )
+        if four[0] in (WINDOW_STATE.CLOSED, WINDOW_STATE.OPEN) and all(
+            s == four[0] for s in four
+        ):
+            return "ccs2/control/window", {
+                "command": "close" if four[0] == WINDOW_STATE.CLOSED else "open"
+            }
         drv_seat_loc = options.driver_seat_location or self._get_drv_seat_loc(vehicle)
         # front_left/front_right are physical sides; on RHD the driver's seat
         # (drvSeatWindow) is the front-right window.

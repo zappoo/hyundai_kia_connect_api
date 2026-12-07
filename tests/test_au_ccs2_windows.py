@@ -86,20 +86,15 @@ def _window_calls(sent: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r in sent if r["url"].endswith("windowcurtain")]
 
 
+def _window_path_calls(sent: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [r for r in sent if r["url"].endswith("/window")]
+
+
 @pytest.mark.parametrize("brand", [BRAND_KIA, BRAND_HYUNDAI])
-def test_au_ccs2_close_all_matches_the_app(brand: str) -> None:
-    calls = _window_calls(_send_windows(brand, 1, _ALL))
-    assert len(calls) == 1
-    assert calls[0]["method"] == "POST"
-    assert calls[0]["url"].endswith(_PATH + "ccs2/control/windowcurtain")
-    # Body the Kia Connect AU app sends for "close all windows" (RHD car).
-    assert calls[0]["body"] == {
-        "drvSeatWindow": 0,
-        "psgSeatWindow": 0,
-        "rlSeatWindow": 0,
-        "rrSeatWindow": 0,
-        "drvSeatLoc": "R",
-    }
+def test_au_ccs2_close_all_uses_plain_window_call(brand: str) -> None:
+    (call,) = _window_path_calls(_send_windows(brand, 1, _ALL))
+    assert call["url"].endswith(_PATH + "ccs2/control/window")
+    assert call["body"] == {"command": "close"}
 
 
 def test_au_ccs2_front_sides_swap_on_rhd() -> None:
